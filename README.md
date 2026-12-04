@@ -16,7 +16,9 @@ python -m pip install -r requirements-build.txt
 .\build.ps1
 ```
 
-打包结果位于 `dist\TDL相册助手`。首次启动后，在程序窗口中登录账号、选择媒体文件夹和目标频道，再点击“开始上传”。
+打包结果是 `release\TDL相册助手.exe`，这是可单独分发的单文件版本。首次运行时会自动解包内置的 tdl 和 FFmpeg，随后在 EXE 所在目录生成账号会话、配置、日志和工作副本。首次解包和后续视频处理需要临时磁盘空间。
+
+由于内置 tdl 与 FFmpeg，当前构建的单文件 EXE 约 207 MiB。GitHub 普通仓库单文件限制为 100 MiB，请通过 GitHub Release 上传 `release\TDL相册助手.exe`，或先安装 Git LFS；不要用普通 Git commit 强行提交。
 
 源码直接运行：
 
@@ -37,6 +39,8 @@ python .\src\app.py
 ## 目录
 
 `src` 是应用源码，`tests` 是离线测试，`docs` 保存设计和实现计划，`licenses` 保存第三方许可说明，`bin` 只放本机运行依赖。
+
+`release` 只用于本地生成的单文件发布物，EXE 被 `.gitignore` 排除。GitHub Release 的附件建议同时上传 `release\SHA256SUMS.txt`。
 
 账号会话、配置、历史、日志和工作副本都在运行目录中生成，已被 `.gitignore` 排除。不要把 Telegram 登录会话或任何真实媒体文件提交到仓库。
 

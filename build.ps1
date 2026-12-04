@@ -10,12 +10,8 @@ foreach ($binName in $requiredBins) {
 }
 $requirementsPath = Join-Path $projectPath 'requirements-build.txt'
 if (!(Test-Path -LiteralPath $requirementsPath -PathType Leaf)) { throw 'Missing requirements-build.txt' }
-$pythonProbe = & python -c "import PIL, PyInstaller" 2>&1
-if ($LASTEXITCODE -ne 0) {
-    throw "Build dependencies are missing. Run: python -m pip install -r requirements-build.txt"
-}
-$existingRelease = Join-Path (Join-Path $projectPath 'dist') $appName
-foreach ($userDataName in @('data', 'config.json', 'tags.json', 'history.json', 'tdl_home')) {
+$existingRelease = Join-Path $projectPath 'release'
+foreach ($userDataName in @('data', 'config.json', 'tags.json', 'history.json', 'tdl_home', 'logs', 'work')) {
     if (Test-Path -LiteralPath (Join-Path $existingRelease $userDataName)) {
         throw 'Existing runtime data detected. Back up and move the release folder before rebuilding.'
     }
@@ -25,6 +21,10 @@ $env:PYINSTALLER_CONFIG_DIR = Join-Path $projectPath 'build_cache'
 $env:TEMP = Join-Path $projectPath 'build_temp'
 $env:TMP = $env:TEMP
 New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+$pythonProbe = & python -c "import PIL, PyInstaller" 2>&1
+if ($LASTEXITCODE -ne 0) {
+    throw "Build dependencies are missing. Run: python -m pip install -r requirements-build.txt"
+}
 $releaseDirectory = Join-Path $projectPath 'release'
 New-Item -ItemType Directory -Force -Path $releaseDirectory | Out-Null
 $exePath = Join-Path $releaseDirectory ($appName + '.exe')
