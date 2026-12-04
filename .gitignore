@@ -1,0 +1,34 @@
+# Local runtime data and credentials
+config.json
+tags.json
+history.json
+app.lock
+data/
+tdl_home/
+logs/
+work/
+tests/tmp/
+tests/ui-preview.png
+
+# Python and local build output
+__pycache__/
+*.py[cod]
+.venv/
+build_deps/
+build_cache/
+build_temp/
+build/
+dist/
+*.spec
+
+# Local binaries and shortcuts
+bin/*.exe
+*.lnk
+release/*.exe
+
+# Editors and OS files
+.idea/
+.vscode/
+.pytest_cache/
+Thumbs.db
+Desktop.ini
