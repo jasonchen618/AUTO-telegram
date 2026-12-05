@@ -12,6 +12,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 from engine import Cancelled, Runner, runtime_env
+from downloader import Downloader, parse_links
 from model import BASE, Ledger, Settings, atomic_json, batches, make_tag, normalize_chat, scan, validate_caption
 
 class App(tk.Tk):
@@ -24,6 +25,7 @@ class App(tk.Tk):
         self.events = queue.Queue()
         self.runner = None
         self.busy = False
+        self.download_dir = tk.StringVar(value=str(Path.home() / 'Downloads'))
         self.files = []
         self.controls = []
         self.folder_ids = {}
@@ -148,6 +150,17 @@ class App(tk.Tk):
         ttk.Label(preview, text='按文件夹分组，每条相册最多 10 项；单项发为单条媒体。视频规范化为 MP4，图片按照片发送。',
                   foreground='#6a7d8e', font=('Microsoft YaHei UI', 9)).pack(anchor='w', pady=(6, 0))
 
+        download = ttk.LabelFrame(shell, text=' 4  Telegram 链接下载 ', padding=10)
+        download.pack(fill='x', pady=(0, 10))
+        download.columnconfigure(1, weight=1)
+        ttk.Label(download, text='消息链接（每行一个）').grid(row=0, column=0, sticky='nw')
+        self.download_links = ScrolledText(download, height=3, wrap='word')
+        self.download_links.grid(row=0, column=1, columnspan=2, padx=10, sticky='ew')
+        ttk.Label(download, text='保存目录').grid(row=1, column=0, sticky='w')
+        ttk.Entry(download, textvariable=self.download_dir).grid(row=1, column=1, padx=10, sticky='ew')
+        self.button(download, '选择目录', self.browse_download).grid(row=1, column=2)
+        self.button(download, '开始下载', self.start_download, style='Accent.TButton').grid(row=2, column=1, sticky='w', padx=10, pady=6)
+
         actions = ttk.Frame(footer)
         actions.pack(fill='x', pady=(0, 8))
         self.button(actions, '开始上传', self.start_upload, style='Accent.TButton').pack(side='left')
@@ -182,6 +195,26 @@ class App(tk.Tk):
         if path:
             self.vars['source'].set(path)
             self.scan_files()
+
+    def browse_download(self):
+        path = filedialog.askdirectory(parent=self, title='选择下载保存目录', mustexist=True)
+        if path:
+            self.download_dir.set(path)
+
+    def start_download(self):
+        settings = self.current()
+        links = parse_links(self.download_links.get('1.0', 'end'))
+        destination = Path(self.download_dir.get().strip()).expanduser()
+        if not links or not destination.is_dir():
+            messagebox.showerror('下载设置错误', '请输入有效链接并选择存在的保存目录。', parent=self)
+            return
+        self.set_busy(True)
+        self.runner = Downloader(emit=lambda kind, value: self.events.put((kind, value)))
+        def worker():
+            try: self.runner.run_download(settings, links, destination)
+            except Exception as error: self.events.put(('error', str(error)))
+            finally: self.events.put(('idle', None))
+        threading.Thread(target=worker, daemon=True).start()
 
     def set_busy(self, value):
         self.busy = value
