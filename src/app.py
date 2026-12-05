@@ -510,7 +510,13 @@ def main():
         pass
     # Lock the shared history/config before allowing a second instance to write them.
     import msvcrt
-    lock = (BASE / 'app.lock').open('a+b')
+    try:
+        lock_path = BASE / 'app.lock'
+        lock = lock_path.open('a+b')
+    except PermissionError:
+        fallback = Path(os.environ.get('LOCALAPPDATA', str(BASE))) / 'TDL相册助手'
+        fallback.mkdir(parents=True, exist_ok=True)
+        lock = (fallback / 'app.lock').open('a+b')
     lock.seek(0)
     if not lock.read(1):
         lock.write(b'0')

@@ -18,7 +18,7 @@ python -m pip install -r requirements-build.txt
 
 打包结果是 `release\TDL相册助手.exe`，这是可单独分发的单文件版本。首次运行时会自动解包内置的 tdl 和 FFmpeg，随后在 EXE 所在目录生成账号会话、配置、日志和工作副本。首次解包和后续视频处理需要临时磁盘空间。
 
-由于内置 tdl 与 FFmpeg，单文件 EXE 约 500 MiB。GitHub 普通仓库单文件限制为 100 MiB，请通过 GitHub Release 上传 `release\TDL相册助手.exe`，或先安装 Git LFS；不要用普通 Git commit 强行提交。
+由于内置 tdl 与 FFmpeg，当前构建的单文件 EXE 约 207 MiB。GitHub 普通仓库单文件限制为 100 MiB，请通过 GitHub Release 上传 `release\TDL相册助手.exe`，或先安装 Git LFS；不要用普通 Git commit 强行提交。
 
 源码直接运行：
 
