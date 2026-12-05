@@ -7,6 +7,7 @@
 先准备 Windows x64 依赖，放入 `bin`：
 
 - `tdl.exe`，需要支持 `upload --group --photo --rm`。
+- `tdl-io.exe`，支持 `login-io` 子命令，用于软件内登录（无 CMD 窗口）。
 - `ffmpeg.exe` 和 `ffprobe.exe`。
 
 然后安装构建依赖并打包：
@@ -29,6 +30,8 @@ python .\src\app.py
 
 ## 功能
 
+- **软件内登录**：扫码 / 手机号验证码 / 两步验证密码都在软件窗口内完成，不弹 CMD 窗口，二维码由 `qrcode` 库从 token URL 生成（支持扫码识别）。
+- **免 TUN 模式**：自动探测本机代理（系统代理、Clash/v2rayN/sing-box/mihomo 配置、常见端口、环境变量），并经真实 socks5/HTTP CONNECT 握手验证后自动应用到登录、上传、下载；也可在界面手动填代理或点“检测代理”。
 - 支持图片、视频及图片/视频混合相册。
 - 按文件夹分组，最多 10 个媒体一条相册消息，超出自动拆分。
 - 根据文件夹名生成标签，上传前可以编辑。

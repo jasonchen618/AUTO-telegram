@@ -63,6 +63,7 @@ class Settings:
     mode: str = '图片和视频'
     delete: bool = False
     convert: bool = True
+    auto_proxy: bool = True
 
     @classmethod
     def load(cls, base: Path = BASE):
@@ -80,14 +81,30 @@ class Settings:
         if not re.fullmatch(r'[A-Za-z0-9_-]{1,40}', self.namespace):
             raise ValueError('账号名称请使用 1–40 位英文字母、数字、下划线或连字符。')
         if self.proxy and not self.proxy.startswith(('socks5://', 'http://', 'https://')):
-            raise ValueError('代理请使用 socks5:// 或 http:// 格式，留空为直连。')
+            raise ValueError('代理请使用 socks5:// 或 http:// 格式。')
+
+    def effective_proxy(self):
+        """返回实际使用的代理：手动优先；否则自动探测本机代理，无需 TUN。"""
+        if self.proxy.strip():
+            return self.proxy.strip(), '手动指定'
+        if not self.auto_proxy:
+            return '', '直连'
+        try:
+            from proxy_detect import detect
+            found = detect()
+        except Exception:
+            found = None
+        if found:
+            return found[0], f'自动探测（{found[1]}）'
+        return '', '未发现代理（直连）'
 
     def common(self, base: Path = BASE) -> list[str]:
         self.validate_account()
         args = [str(runtime_binary(base, 'tdl.exe')), '--storage', f'type=bolt,path={base / "data"}',
                 '--ns', self.namespace, '--reconnect-timeout', '1m']
-        if self.proxy:
-            args += ['--proxy', self.proxy]
+        proxy, _ = self.effective_proxy()
+        if proxy:
+            args += ['--proxy', proxy]
         return args
 
 @dataclass(frozen=True)

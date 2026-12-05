@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $projectPath = $PSScriptRoot
 $appName = 'TDL' + [char]0x76f8 + [char]0x518c + [char]0x52a9 + [char]0x624b
-$requiredBins = @('tdl.exe', 'ffmpeg.exe', 'ffprobe.exe')
+$requiredBins = @('tdl.exe', 'tdl-io.exe', 'ffmpeg.exe', 'ffprobe.exe')
 foreach ($binName in $requiredBins) {
     $binPath = Join-Path $projectPath ('bin\' + $binName)
     if (!(Test-Path -LiteralPath $binPath -PathType Leaf)) {
@@ -32,8 +32,11 @@ $argsList = @('-m', 'PyInstaller', '--noconfirm', '--windowed', '--onefile', '--
     '--distpath', $releaseDirectory, '--workpath', (Join-Path $projectPath 'build'),
     '--specpath', (Join-Path $projectPath 'build'), '--paths', (Join-Path $projectPath 'src'),
     '--add-binary', ((Join-Path $projectPath 'bin\tdl.exe') + ';bin'),
+    '--add-binary', ((Join-Path $projectPath 'bin\tdl-io.exe') + ';bin'),
+    '--add-binary', ((Join-Path $projectPath 'bin\tdl-io.exe') + ';.'),
     '--add-binary', ((Join-Path $projectPath 'bin\ffmpeg.exe') + ';bin'),
     '--add-binary', ((Join-Path $projectPath 'bin\ffprobe.exe') + ';bin'),
+    '--hidden-import', 'qrcode', '--hidden-import', 'qrcode.image.pil',
     '--exclude-module', 'numpy', '--exclude-module', 'matplotlib', '--exclude-module', 'pandas',
     '--exclude-module', 'scipy', '--exclude-module', 'IPython', '--exclude-module', 'pytest',
     (Join-Path $projectPath 'src\app.py'))

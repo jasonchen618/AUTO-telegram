@@ -96,15 +96,18 @@ class App(tk.Tk):
         self.entry(account, 'namespace', width=20).grid(row=0, column=1, padx=(8, 18), sticky='w')
         ttk.Label(account, text='代理地址').grid(row=0, column=2, sticky='w')
         self.entry(account, 'proxy').grid(row=0, column=3, padx=8, sticky='ew')
-        ttk.Label(account, text='留空直连', foreground='#6a7d8e').grid(row=0, column=4)
+        self.button(account, '检测代理', self.detect_proxy).grid(row=0, column=4, padx=(4, 8))
         loginrow = ttk.Frame(account)
         loginrow.grid(row=1, column=0, columnspan=5, sticky='ew', pady=(10, 0))
-        self.combo(loginrow, self.login_mode, ['扫码登录', '手机号验证码', '导入 Telegram Desktop'], width=24).pack(side='left')
+        self.combo(loginrow, self.login_mode, ['扫码登录', '手机号验证码'], width=24).pack(side='left')
         self.button(loginrow, '登录账号', self.login).pack(side='left', padx=8)
         self.button(loginrow, '检查登录 / 读取频道', self.load_channels).pack(side='left')
         ttk.Label(loginrow, textvariable=self.account, foreground='#587186').pack(side='left', padx=12)
-        ttk.Label(account, text='登录时会打开 tdl 交互窗口；扫码、验证码及两步验证密码都在该窗口完成。',
-                  foreground='#6a7d8e', font=('Microsoft YaHei UI', 9)).grid(row=2, column=0, columnspan=5, sticky='w', pady=(7, 0))
+        autoproxy = ttk.Frame(account)
+        autoproxy.grid(row=2, column=0, columnspan=5, sticky='w', pady=(7, 0))
+        self.checkbutton(autoproxy, 'auto_proxy', '自动探测本机代理（无需 TUN 模式）').pack(side='left')
+        ttk.Label(autoproxy, text='代理地址留空即自动检测；二维码、验证码和两步密码都在软件窗口内完成，不再弹出 CMD。',
+                  foreground='#6a7d8e', font=('Microsoft YaHei UI', 9)).pack(side='left', padx=10)
 
         send = ttk.LabelFrame(shell, text=' 2  上传设置 ', padding=12)
         send.pack(fill='x', pady=(0, 10))
@@ -200,6 +203,25 @@ class App(tk.Tk):
         path = filedialog.askdirectory(parent=self, title='选择下载保存目录', mustexist=True)
         if path:
             self.download_dir.set(path)
+
+    def detect_proxy(self):
+        self.write_log('正在探测本机代理（无需 TUN 模式）…')
+        self.status.set('正在探测本机代理…')
+        def work(runner):
+            import io
+            import contextlib
+            from proxy_detect import detect
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                found = detect(verbose=True)
+            for line in buf.getvalue().splitlines():
+                if line.strip():
+                    self.events.put(('log', line.strip()))
+            if found:
+                self.events.put(('proxy_found', found))
+            else:
+                self.events.put(('proxy_none', None))
+        self.dispatch(work)
 
     def start_download(self):
         settings = self.current()
@@ -318,40 +340,25 @@ class App(tk.Tk):
 
     def login(self):
         settings = self.current()
-        mode = {'扫码登录': 'qr', '手机号验证码': 'code', '导入 Telegram Desktop': 'desktop'}[self.login_mode.get()]
         try:
-            args = settings.common() + ['login', '--type', mode]
-            if mode == 'desktop':
-                location = filedialog.askdirectory(parent=self, title='选择 Telegram Desktop 或 tdata 文件夹（取消则自动寻找）')
-                if location:
-                    args += ['--desktop', location]
+            settings.validate_account()
             settings.save()
         except Exception as error:
             messagebox.showerror('登录设置错误', str(error), parent=self)
             return
-        self.write_log('请在打开的 tdl 登录窗口完成操作；二维码请用手机 Telegram → 设置 → 设备 → 连接桌面设备扫描。')
-        def work(runner):
-            (BASE / 'data').mkdir(exist_ok=True)
-            # A real console is required by tdl survey for masked password input and QR rendering.
-            process = subprocess.Popen(args, cwd=str(BASE), env=runtime_env(BASE),
-                                       creationflags=getattr(subprocess, 'CREATE_NEW_CONSOLE', 0))
-            runner.process = process
-            try:
-                while process.poll() is None:
-                    if runner.cancel.wait(0.3):
-                        process.terminate()
-                        process.wait(timeout=15)
-                        raise Cancelled('登录已停止。')
-                if process.returncode:
-                    raise ValueError('登录没有成功完成。请检查代理或重新登录；导入加密桌面会话请使用扫码方式。')
-                self.events.put(('account', f'账号 {settings.namespace} 已登录'))
-                self.events.put(('log', '登录成功，可读取频道或开始上传。'))
-            finally:
-                if process.poll() is None:
-                    process.kill()
-                    process.wait()
-                runner.process = None
-        self.dispatch(work)
+        mode = {'扫码登录': 'qr', '手机号验证码': 'code'}[self.login_mode.get()]
+        self.write_log('正在打开软件内登录窗口：二维码与验证码都在此窗口完成，不再弹出 CMD。')
+        (BASE / 'data').mkdir(exist_ok=True)
+
+        # 进程内弹出登录窗口，开发与 onefile 打包均可用。
+        from gui_login import LoginWindow
+        win = LoginWindow(self, settings.namespace, settings.proxy, mode)
+        self.wait_window(win)
+        if getattr(win, 'result', False):
+            self.account.set(f'账号 {settings.namespace} 已登录')
+            self.write_log('登录成功，可读取频道或开始上传。')
+        else:
+            self.write_log('登录窗口已关闭，未确认成功。')
 
     def load_channels(self):
         settings = self.current()
@@ -471,6 +478,15 @@ class App(tk.Tk):
                     self.show_files(*value)
                 elif kind == 'account':
                     self.account.set(value)
+                elif kind == 'proxy_found':
+                    url, source = value
+                    self.vars['proxy'].set('')
+                    self.vars['auto_proxy'].set(True)
+                    self.status.set(f'已找到代理：{url}（{source}）；无需 TUN 模式。')
+                    self.write_log(f'检测到可用代理 {url}（{source}）。已留空代理框，运行时将自动使用。')
+                elif kind == 'proxy_none':
+                    self.status.set('未发现可用代理。请开启代理软件的系统代理后再试。')
+                    self.write_log('未发现可用代理。请开启代理软件（Clash/v2rayN 等）的“系统代理”开关。')
                 elif kind == 'channels':
                     sendable = {"channel", "group", "supergroup"}
                     self.channels = {str(item.get("visible_name") or item.get("title") or "\u672a\u547d\u540d\u804a\u5929") + "  [" + str(item.get("id")) + "]": str(item.get("id"))
