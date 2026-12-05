@@ -19,8 +19,8 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title('TDL 相册助手 · 图片与视频')
-        self.geometry('1040x850')
-        self.minsize(900, 740)
+        self.geometry('1040x1000')
+        self.minsize(900, 900)
         self.configure(bg='#eef2f7')
         self.events = queue.Queue()
         self.runner = None
