@@ -115,7 +115,7 @@ class App(tk.Tk):
         self.button(send, '扫描预览', self.scan_files).grid(row=0, column=3, padx=(8, 0))
         ttk.Label(send, text='目标频道').grid(row=1, column=0, sticky='w', pady=(8, 0))
         self.entry(send, 'chat').grid(row=1, column=1, padx=10, sticky='ew', pady=(8, 0))
-        self.channel_pick = self.combo(send, tk.StringVar(), [], width=24)
+        self.channel_pick = self.combo(send, tk.StringVar(), [], width=34)
         self.channel_pick.grid(row=1, column=2, columnspan=2, sticky='ew', pady=(8, 0))
         self.channel_pick.bind('<<ComboboxSelected>>', self.select_channel)
         opts = ttk.Frame(send)
@@ -472,8 +472,9 @@ class App(tk.Tk):
                 elif kind == 'account':
                     self.account.set(value)
                 elif kind == 'channels':
-                    self.channels = {f'{item.get("visible_name", "频道")}  [{item["id"]}]': str(item['id'])
-                                     for item in value if item.get('type') == 'channel'}
+                    sendable = {"channel", "group", "supergroup"}
+                    self.channels = {str(item.get("visible_name") or item.get("title") or "\u672a\u547d\u540d\u804a\u5929") + "  [" + str(item.get("id")) + "]": str(item.get("id"))
+                                     for item in value if item.get("type") in sendable and item.get("id") is not None}
                     self.channel_pick.configure(values=list(self.channels))
                     self.write_log(f'已读取 {len(self.channels)} 个频道；读取到的频道不一定有发送权限。')
                     self.status.set('频道列表已更新，请选择目标频道。')
